@@ -78,7 +78,7 @@ function putHere(d) {
   if (!$('coll').hidden) drawCollection(null); else if (mode !== 'start') summary(); startLabels(); if (!$('seal').hidden) drawSealed(); if (!$('slb').hidden && !sForm) drawSlab();
 }
 // not while something is being typed or priced: those boxes belong to the cards on screen
-const handsOn = () => !$('pay').hidden || !$('exp').hidden || !$('bask').hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && !$('clp').contains(document.activeElement);
+const handsOn = () => !$('pay').hidden || !$('exp').hidden || !$('coll').hidden && !$('bask').hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && !$('clp').contains(document.activeElement);
 
 // ---------- keeping both the same ----------
 function sync(now) {

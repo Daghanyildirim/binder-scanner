@@ -1069,6 +1069,11 @@ $('freeze').onclick = () => {
   if (frozen) video.pause(); else { video.play(); next(); }
 };
 $('back').onclick = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; clear(); show('start'); $('msg').textContent = ''; startLabels(); };
+// Home from any page, however it was reached: every open page is left the same way its own Back button leaves it
+$('gohome').onclick = () => {
+  $('exp').hidden = $('cen').hidden = true; if (!$('coll').hidden) $('cback').click(); if (!$('seal').hidden) closeSealed(); if (!$('slb').hidden) closeSlab(); if (!$('clp').hidden) $('clback').click();
+  if (mode !== 'start') $('back').click();
+};
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
