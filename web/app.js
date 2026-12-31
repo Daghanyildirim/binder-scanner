@@ -58,6 +58,7 @@ function enable() {
   byId = new Map(info.cards.map((c, i) => [c[0], i])); coll = load(); cart = load(CARTKEY);
   $('open2').disabled = $('centering').disabled = $('slabs').disabled = false; $('sealed').disabled = info.cards.length === cardCount; startLabels();
   $('go').disabled = $('file').disabled = false; $('go').textContent = 'Start camera';
+  window.startCloud?.();
   $('msg').style.color = 'var(--dim)'; $('msg').textContent = `${cardCount.toLocaleString()} cards, prices from ${info.date}`;
 }
 
@@ -199,7 +200,7 @@ function closeSheet() { $('sheet').hidden = true; chosen = null; }
 // cart: scanned cards that wait on the Scans tab, same shape. They move to coll once they are bought.
 const KEY = 'collection-v1', CARTKEY = 'scans-v1';
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); window.changed?.(k); return true; } catch { return false; } };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function load(from = KEY) {
   const a = read(from, []); if (!Array.isArray(a)) return [];
@@ -803,7 +804,7 @@ const dayName = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { mon
 function drawBackup() {
   const b = read(BKEY, null), any = coll.length + sold.length + cart.length > 0;
   $('bsave').disabled = !any; $('bask').hidden = true; $('bbtns').hidden = false;
-  $('blast').textContent = b?.day ? `Last backup: ${dayName(b.day)}, ${plural(b.cards, 'card')} and ${b.sold} sold.` : any ? 'No backup yet. Your cards are saved only in this browser.' : 'Have a backup file? Load it here.';
+  $('blast').textContent = me ? cloudLine() : b?.day ? `Last backup: ${dayName(b.day)}, ${plural(b.cards, 'card')} and ${b.sold} sold.` : any ? 'No backup yet. Your cards are saved only in this browser.' : 'Have a backup file? Load it here.';
 }
 $('bsave').onclick = async () => {
   const day = today(), data = { app: 'binder-scanner', v: 1, day, coll, sold, scans: cart, codes, prices: condPrices, pct: read('pct', '') };

@@ -42,9 +42,9 @@ button:focus-visible,.btn:focus-within,input:focus-visible,a:focus-visible{outli
 button:disabled{opacity:.55;cursor:default}
 .wide{width:100%;margin:2px 0 12px;font-size:18px;min-height:54px}
 #toast{position:fixed;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));max-width:460px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;color:#101114;border-radius:14px;padding:8px 8px 8px 16px;font-weight:600;min-height:60px}
-#coll,#exp,#cen,#seal,#slb{position:fixed;inset:0;overflow:auto;background:#101114;padding:calc(12px + env(safe-area-inset-top)) max(16px,calc(50vw - 330px)) calc(24px + env(safe-area-inset-bottom))}
-#coll header,#exp header,#cen header,#seal header,#slb header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
-#coll h1,#exp h1,#cen h1,#seal h1,#slb h1{font-size:28px;margin:0}
+#coll,#exp,#cen,#seal,#slb,#clp{position:fixed;inset:0;overflow:auto;background:#101114;padding:calc(12px + env(safe-area-inset-top)) max(16px,calc(50vw - 330px)) calc(24px + env(safe-area-inset-bottom))}
+#coll header,#exp header,#cen header,#seal header,#slb header,#clp header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+#coll h1,#exp h1,#cen h1,#seal h1,#slb h1,#clp h1{font-size:28px;margin:0}
 #seal h1,#slb h1{flex:1}
 #zscan{width:100%;margin-bottom:12px}
 #sbegin,#sform{display:grid;gap:12px}#sbegin p,#sform p{margin:0}#sform .pairs{margin:0}
@@ -60,6 +60,7 @@ button:disabled{opacity:.55;cursor:default}
 input.look{border:2px solid var(--warn)}.warned{color:var(--warn);font-size:14px}.warned:empty,#smiss:empty{display:none}
 #zcam{position:relative;height:min(58vh,480px);margin-bottom:12px;border-radius:12px;overflow:hidden;background:#000}
 #zphoto{width:100%;margin:10px 0 0}#zhint{margin:10px 0 18px}
+#clp input{width:100%;box-sizing:border-box;min-height:48px;padding:0 12px;font-size:17px;border-radius:10px;border:1px solid #555;background:#23262d;color:#fff}#clout,#clin{display:grid;gap:12px}#clout[hidden],#clin[hidden]{display:none}#clp p{margin:0;overflow-wrap:anywhere}#clask p{margin:8px 0 12px}#clyes{background:#c1272d}
 #zcam p{position:absolute;left:0;right:0;bottom:0;margin:0;padding:10px 14px;text-align:center;font-weight:600;background:#000a}
 #zsay{min-height:1.4em;margin:10px 0}
 .zpic{flex:none;width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}.zpic:not([src]){background:var(--panel)}
@@ -210,6 +211,7 @@ input::placeholder{color:#8b909c;font-weight:400}
   <button id="sealed" disabled>Sealed products</button>
   <button id="slabs" disabled>Slabs</button>
   <button id="centering" disabled>Check centering</button>
+  <button id="cloud" hidden>Log in to save automatically</button>
   <div id="msg" role="status"></div>
 </div>
 
@@ -320,6 +322,25 @@ input::placeholder{color:#8b909c;font-weight:400}
     <button id="scancel">Cancel</button>
   </div>
 </div>
+<div id="clp" hidden>
+  <header><h1>Your login</h1><button id="clback">Back</button></header>
+  <form id="clform"><div id="clout">
+    <p class="hint">Log in once and everything saves by itself: scans, collection, bought prices and sold cards. Log in on another phone or computer and it’s all there.</p>
+    <label class="field"><span>Email</span><input id="clem" name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label class="field"><span>Password</span><input id="clpw" name="password" type="password" autocomplete="current-password"></label>
+    <button id="cllog" class="main" type="submit">Log in</button>
+    <button id="clnew" type="button">Create a login</button>
+    <button id="clforgot" class="text" type="button">Forgot password?</button>
+    <p id="clsay" class="warned" role="status"></p>
+  </div></form>
+  <div id="clin" hidden>
+    <p>Logged in as <strong id="clmail"></strong></p>
+    <p id="clstat" class="hint" role="status"></p>
+    <button id="clsync">Save now</button>
+    <button id="clleave">Log out</button>
+    <div id="clask" hidden><p id="clasktext"></p><div class="pairs"><button id="clno">Stay logged in</button><button id="clyes"></button></div></div>
+  </div>
+</div>
 <div id="pay" role="dialog" aria-modal="true" aria-labelledby="payq" hidden><div>
   <h2 id="payq"></h2>
   <p id="paymk" class="hint"></p>
@@ -372,5 +393,6 @@ input::placeholder{color:#8b909c;font-weight:400}
 <script src="sealed.js"></script>
 <script src="label.js"></script>
 <script src="slab.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>
