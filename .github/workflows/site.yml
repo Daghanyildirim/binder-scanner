@@ -26,6 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 update_prices.py
+      - name: Stamp the code files, so browsers never mix an old copy with a new page
+        run: |
+          v=${GITHUB_SHA::8}
+          sed -i -E "s/(<script src=\"[a-z]+\.js)\"/\1?v=$v\"/" web/index.html
+          sed -i "s/new Worker('worker.js')/new Worker('worker.js?v=$v')/" web/app.js
+          sed -i -E "/importScripts/s/'(engine|center|barcode|box)\.js'/'\1.js?v=$v'/g" web/worker.js
+          test "$(grep -c "\.js?v=$v" web/index.html)" = 6
+          grep -q "worker.js?v=$v" web/app.js
+          grep -q "box.js?v=$v" web/worker.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
