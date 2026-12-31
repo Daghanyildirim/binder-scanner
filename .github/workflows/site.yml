@@ -1,0 +1,33 @@
+name: Update prices and publish
+
+on:
+  schedule:
+    - cron: "17 21 * * *"     # every day, after the new price list is out
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 update_prices.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: site
+        uses: actions/deploy-pages@v4
