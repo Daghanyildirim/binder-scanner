@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Binder scanner</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#fff;--dim:#b9bcc4;--panel:#1b1d22;--hot:#22d36b;--warn:#ffc23d}
+html,body{margin:0;height:100%;background:#101114;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+video,#still,#over{position:absolute;inset:0;width:100%;height:100%}
+video,#still{object-fit:cover}
+#still{object-fit:contain}
+[hidden]{display:none!important}
+button,.btn{font:600 16px/1 inherit;font-family:inherit;color:#fff;background:#2b2e35;border:0;border-radius:12px;min-height:48px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+button:focus-visible,.btn:focus-within,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.main{background:var(--hot);color:#04200f}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:auto;padding:24px max(24px,calc(50vw - 200px));background:#101114}
+#start h1{font-size:34px;line-height:1.1;margin:0}
+#start p{margin:0 0 8px;color:var(--dim)}
+#msg{color:var(--warn);min-height:1.4em}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c 40%)}
+#sum{flex:1;min-width:0}
+#total{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+#count{font-size:14px;color:#e2e4e8}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#sheet h2{margin:0;font-size:22px;line-height:1.2;padding-right:70px}
+#sheet .sub{color:var(--dim);margin:4px 0 12px}
+#close{position:absolute;right:12px;top:12px;min-height:44px;padding:0 14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #33363e;font-variant-numeric:tabular-nums}
+.note{color:var(--warn);font-size:14px;margin:10px 0}
+.alt{width:100%;justify-content:space-between;margin-top:8px;text-align:left;line-height:1.25;padding:10px 14px;font-weight:500;gap:12px}
+#sheet a{color:var(--hot);display:inline-block;padding:12px 0}
+#key{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#key li{font-size:14px;font-weight:700;padding:6px 10px;border-radius:9px}
+#label{font-size:14px;color:#e2e4e8}
+#tools{display:flex;gap:10px;width:100%}
+#add{flex:1}
+button:disabled{opacity:.55;cursor:default}
+.wide{width:100%;margin:2px 0 12px;font-size:18px;min-height:54px}
+#toast{position:fixed;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));max-width:460px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;color:#101114;border-radius:14px;padding:8px 8px 8px 16px;font-weight:600;min-height:60px}
+#coll,#exp,#cen,#seal,#slb{position:fixed;inset:0;overflow:auto;background:#101114;padding:calc(12px + env(safe-area-inset-top)) max(16px,calc(50vw - 330px)) calc(24px + env(safe-area-inset-bottom))}
+#coll header,#exp header,#cen header,#seal header,#slb header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+#coll h1,#exp h1,#cen h1,#seal h1,#slb h1{font-size:28px;margin:0}
+#seal h1,#slb h1{flex:1}
+#zscan{width:100%;margin-bottom:12px}
+#sbegin,#sform{display:grid;gap:12px}#sbegin p,#sform p{margin:0}#sform .pairs{margin:0}
+#scam{position:relative;height:min(68vh,600px);border-radius:12px;overflow:hidden;background:#000}
+#scam i{position:absolute;top:12px;bottom:70px;left:50%;aspect-ratio:82/136;transform:translateX(-50%);border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px #0007;pointer-events:none}
+#slive{position:absolute;left:10px;right:130px;bottom:14px;margin:0;font-weight:600;line-height:1.25}
+#shand{position:absolute;right:10px;bottom:11px}
+#slabel{width:100%;border-radius:10px;background:#000}
+#sthis{display:flex;gap:12px;align-items:center}#sthis>div{flex:1;min-width:0;overflow-wrap:anywhere}#sthis .sub{display:block;font-size:14px;color:var(--dim)}
+#scardpic{width:58px;aspect-ratio:63/88;object-fit:contain;border-radius:5px;background:var(--panel)}
+#sother{display:grid;gap:8px}#spicks{max-height:40vh;overflow:auto}#spicks:empty{display:none}
+#scos .cond{min-height:40px;font-size:14px}#scos .cond:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px #6b707c}
+input.look{border:2px solid var(--warn)}.warned{color:var(--warn);font-size:14px}.warned:empty,#smiss:empty{display:none}
+#zcam{position:relative;height:min(58vh,480px);margin-bottom:12px;border-radius:12px;overflow:hidden;background:#000}
+#zphoto{width:100%;margin:10px 0 0}#zhint{margin:10px 0 18px}
+#zcam p{position:absolute;left:0;right:0;bottom:0;margin:0;padding:10px 14px;text-align:center;font-weight:600;background:#000a}
+#zsay{min-height:1.4em;margin:10px 0}
+.zpic{flex:none;width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}.zpic:not([src]){background:var(--panel)}
+.zline{margin-top:6px}
+#empty,#sempty,#cempty{color:var(--dim)}
+#list,.cards{list-style:none;margin:0;padding:0}
+#list li,.cards li{border-top:1px solid #2b2e35;padding:12px 0}
+.top{display:flex;align-items:center;gap:10px}
+.what{flex:1;min-width:0;overflow-wrap:anywhere;display:block;background:none;border-radius:8px;padding:2px 0;text-align:left;font-weight:400;line-height:1.35}
+.what>span{display:block}
+.name{font-weight:600;line-height:1.25}
+.what .chips{display:flex;align-items:center;gap:5px;height:24px;margin-top:3px}
+.chip{font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:6px}
+.open .chip{font-size:13px;padding:4px 8px}
+.mine{font-size:12px;color:var(--dim);white-space:nowrap}
+.aged{font-size:12px;color:var(--warn);white-space:nowrap}
+.first{background:#fff;color:#101114}
+#coll{overflow-anchor:none}
+.drop{display:grid;grid-template-rows:1fr}
+.drop>.drawer{overflow:hidden;min-height:0}
+.grow{animation:grow .2s ease-out}
+@keyframes grow{from{grid-template-rows:0fr;opacity:0}}
+.drawer{display:grid;gap:8px}
+.drawer>:first-child{margin-top:8px}
+.conds{display:flex;flex-wrap:wrap;gap:8px;padding:2px}
+.cond{position:relative;padding:0 11px;min-height:30px;border-radius:8px;font-size:13px;font-weight:700;background:#1b1d22;box-shadow:inset 0 0 0 1.5px var(--c)}
+.cond::after{content:"";position:absolute;inset:-6px -4px}
+.vers .cond:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px #6b707c}
+.setup{background:#1b1d22;border-radius:12px;padding:12px;display:grid;gap:8px;font-size:15px}
+.setup .field>span{display:none}
+.edit .field{flex:0 1 130px}
+.edit .unit input{padding-left:28px}
+.edit .unit b{left:12px}
+.drawer .go{flex:1;min-height:42px;padding:0 12px;font-size:15px;color:#fff;text-decoration:none;text-align:center}
+.go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.text{justify-self:start;background:none;color:var(--hot);font-size:14px;font-weight:400;min-height:36px;padding:0;text-decoration:underline}
+.drawer input[type=text]{min-height:42px;font-size:16px;background:#101114}
+.cond[aria-pressed=true]{background:var(--c);color:var(--f)}
+.hint{margin:0;font-size:14px;color:var(--dim)}
+.drawer a{color:var(--hot);font-size:14px}.drawer>a{padding:6px 0;justify-self:start}
+.line{display:flex;gap:10px;align-items:flex-end}.line .field{flex:1}
+.field{display:grid;gap:5px;min-width:0}
+.field>span:first-child{font-size:14px;color:var(--dim)}
+input[type=text]{width:100%;min-width:0;min-height:48px;font:600 18px/1.2 inherit;font-family:inherit;color:#fff;background:#1b1d22;border:1px solid #6b707c;border-radius:12px;padding:0 14px;font-variant-numeric:tabular-nums}
+input::placeholder{color:#8b909c;font-weight:400}
+.unit{position:relative;display:block}
+.unit b{position:absolute;top:0;bottom:0;display:flex;align-items:center;color:var(--dim)}
+#pct,#spct,#cpct,#ppct{padding-right:36px}#pct+b,#spct+b,#cpct+b,#ppct+b{right:14px}#amt,.unit b:first-child+input{padding-left:30px}.unit b:first-child{left:14px}
+.calc{display:grid;grid-template-columns:1fr auto 1.3fr;gap:12px;align-items:end;margin-bottom:20px}
+.calc i{font-style:normal;font-size:20px;line-height:48px;color:var(--dim)}
+#export{width:100%;margin-bottom:10px}
+#sheet button.row{width:100%;background:none;border-radius:0;font-weight:400;min-height:46px;padding:9px 0;align-items:center}
+#sheet button.row::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #8b909c}
+#sheet button.row[aria-pressed=true]::before{box-shadow:inset 0 0 0 6px var(--hot)}
+#sheet button.row span{flex:1;text-align:left}
+.pick{position:absolute;opacity:0;width:1px;height:1px}
+#censtart{display:grid;gap:12px}
+#censtart p{margin:0;color:#e2e4e8}
+#censtart ul{margin:0 0 8px;padding-left:20px;color:var(--dim)}
+#censtart li{padding:3px 0}
+#cen .warn{color:var(--warn)}#cen .good{color:var(--hot)}#cen .bad{color:#ff8a8d}
+#cenbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cenbox div{background:var(--panel);border-radius:12px;padding:10px 14px}
+#cenbox span{display:block;font-size:14px;color:var(--dim)}
+#cenbox strong{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+#cenbox.unsure strong{opacity:.6}
+#cenverdict{margin:10px 0;font-weight:600;min-height:2.8em}
+#cenpic{display:block;width:min(100%,41vh);aspect-ratio:1380/1880;margin:0 auto 10px;border-radius:8px;touch-action:none;cursor:crosshair}
+#cenzoom{display:flex;gap:8px;margin-bottom:8px}
+#cenzoom button{flex:1}
+#cenzoom #cenzin,#cenzoom #cenzout{flex:none;width:56px;padding:0;font-size:24px}
+#cen button:disabled{opacity:.4}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#cenmove{display:flex;align-items:center;gap:8px;min-height:48px}
+#cenmove strong{flex:1;font-size:15px}
+#cenmove button{padding:0 16px}
+#cenhint{min-height:48px}
+#cenagain{width:100%;margin:12px 0}
+#exp h2{font-size:18px;margin:14px 0 10px}
+#xmode,#xfiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#xmode button{background:#1b1d22;box-shadow:inset 0 0 0 1px #6b707c}
+#xmode button[aria-pressed=true]{background:#fff;color:#101114}
+#xpaid{display:grid;gap:12px;margin:16px 0}
+.side{grid-template-columns:1fr 120px;align-items:center;gap:12px}.side>span:first-child{color:#fff}
+#xsum{margin-bottom:18px}
+#xshare{width:100%;margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){.grow{animation:none}}
+.what .sub{font-size:14px;color:var(--dim)}
+.tag{padding:5px 9px;border-radius:9px;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.small{font-size:14px;min-height:44px;padding:0 12px;white-space:nowrap}
+#foot{border-top:2px solid #4a4e58;margin-top:4px;padding-top:16px}
+#ctotal{display:flex;justify-content:space-between;align-items:baseline;font-size:20px}
+#csum{font-size:32px;font-variant-numeric:tabular-nums}
+#cnum{color:var(--dim);margin-bottom:20px}
+#tabs{display:flex;gap:6px;flex:1;min-width:0}
+#tabs button{flex:1 1 auto;flex-direction:column;gap:4px;padding:0 6px;font-size:15px;white-space:nowrap;background:#1b1d22;box-shadow:inset 0 0 0 1px #6b707c}
+#tabs button[aria-pressed=true]{background:#fff;color:#101114}
+#tabs small{font-size:12px;font-weight:400}
+#cback{padding:0 14px}
+.money{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-variant-numeric:tabular-nums}
+.paid{font-size:13px;color:#e2e4e8;white-space:nowrap}
+.gain{font-size:13px;font-weight:700}.up{color:var(--hot)}.down{color:#ff8a8d}
+.sprice{flex:none;width:122px}
+.under{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:#e2e4e8;min-height:36px}
+.under .text{flex:none}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;padding:2px 0}
+.tot.big{border-top:2px solid #4a4e58;padding-top:14px;font-size:20px}
+#coll h2{font-size:18px;line-height:1.3;margin:14px 0 6px}
+#buy{border-top:1px solid #2b2e35;margin-bottom:22px}
+#buyn{margin-bottom:12px}
+.calc{margin-bottom:12px!important}
+#setpaid,#ssave,#buyall,#cclear{width:100%}#cclear{margin-top:10px}#cnote{margin-bottom:12px}
+#sgain{margin-bottom:12px}
+#spast{margin-top:26px}
+.bought{justify-content:space-between}
+.acts button{flex:1}
+#sell{background:#fff;color:#101114}
+#tools button{padding:0 12px;white-space:nowrap}
+#pay{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto;background:#000a;padding:calc(12vh + env(safe-area-inset-top)) 16px 16px}
+#pay>div{width:100%;max-width:440px;background:var(--panel);border-radius:18px;padding:18px;display:grid;gap:12px}
+#pay h2{margin:0;font-size:20px;line-height:1.3;overflow-wrap:anywhere}#pay .calc{margin:0!important}#pay input{background:#101114}#payeach{display:grid;gap:12px;max-height:34vh;overflow:auto}#payeach:empty,#paymk:empty{display:none}#paysay{min-height:1.4em}
+#toast.low{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
+#backup{border-top:1px solid #2b2e35;margin-top:22px}#blast{margin-bottom:10px}#basktext{margin:0 0 10px}
+#wipe{width:100%;color:#ff9a9d}
+#sure p{margin:0 0 10px}
+#sure{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sure p{grid-column:1/-1}
+#yes{background:#c1272d}
+</style>
+</head>
+<body>
+<div id="stage"><video id="video" playsinline muted hidden></video><canvas id="still" hidden></canvas><canvas id="over"></canvas></div>
+
+<div id="bar" hidden>
+  <div id="sum"><div id="label">Page total</div><div id="total">$0.00</div><div id="count">Point at a binder page</div></div>
+  <button id="open">Scans (0)</button>
+  <div id="tools"><button id="add" class="main" disabled>Add page</button><button id="sell" hidden></button><button id="freeze">Freeze</button><button id="back">Exit</button></div>
+</div>
+
+<div id="start">
+  <h1>Binder scanner</h1>
+  <p>Point your camera at a binder page and prices appear on the cards. Tap a card to add it, or add the whole page.</p>
+  <ul id="key" aria-label="Price colors"><li style="background:#e5383b">Under $1<li style="background:#ffd21f;color:#231b00">$1–10<li style="background:#1fc764;color:#04200f">$10–100<li style="background:#1f7bff">$100–1,000<li style="background:#8b3dff">$1,000+</ul>
+  <button id="go" class="main" disabled>Loading cards…</button>
+  <label class="btn">Use a photo instead<input id="file" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px" disabled></label>
+  <button id="open3" hidden></button>
+  <button id="open2" disabled>Collection</button>
+  <button id="sealed" disabled>Sealed products</button>
+  <button id="slabs" disabled>Slabs</button>
+  <button id="centering" disabled>Check centering</button>
+  <div id="msg" role="status"></div>
+</div>
+
+<div id="coll" hidden>
+  <header><div id="tabs" role="group" aria-label="Lists"><button id="tscan"></button><button id="tcoll"></button><button id="tsold"></button></div><button id="cback">Back</button></header>
+  <div id="scanpage" hidden>
+    <div class="pairs"><button id="cseal">Add sealed</button><button id="cslab">Add slab</button></div>
+    <p id="cempty">Nothing waiting. Cards you scan and add land here first, so they don’t mix with your collection.</p>
+    <ul id="scans" class="cards"></ul>
+    <footer id="cfoot">
+      <div class="tot big"><span>Market total</span><strong id="cmarket"></strong></div>
+      <div id="ccount" class="hint"></div>
+      <h2>What are you paying?</h2>
+      <div class="calc" role="group" aria-label="What you are paying">
+        <label class="field"><span>Percent</span><span class="unit"><input id="cpct" type="text" inputmode="decimal" autocomplete="off" placeholder="80"><b>%</b></span></label>
+        <i>=</i>
+        <label class="field"><span>Total</span><span class="unit"><b>$</b><input id="camt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span></label>
+      </div>
+      <p id="cnote" class="hint" role="status"></p>
+      <button id="buyall" class="main"></button>
+      <button id="cclear">Clear scans</button>
+    </footer>
+  </div>
+  <div id="collpage">
+  <p id="empty">No cards yet. Scan some, then tap Bought on the Scans tab and they move here.</p>
+  <ul id="list"></ul>
+  <footer id="foot">
+    <div id="ctotal"><span>Market total</span><strong id="csum">$0.00</strong></div>
+    <div class="tot"><span>Bought total</span><strong id="bsum"></strong></div>
+    <div id="cnum"></div>
+    <div id="buy"><h2 id="buyq"></h2><p id="buyn" class="hint"></p>
+    <div class="calc" role="group" aria-label="What you paid">
+      <label class="field"><span>Percent</span><span class="unit"><input id="pct" type="text" inputmode="decimal" autocomplete="off" placeholder="80"><b>%</b></span></label>
+      <i>=</i>
+      <label class="field"><span>Price</span><span class="unit"><b>$</b><input id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span></label>
+    </div>
+    <button id="setpaid" class="main">Save bought price</button></div>
+    <button id="export">Export</button>
+    <button id="wipe">Remove all cards</button>
+    <div id="sure" hidden><p id="sureText"></p><button id="no">Keep them</button><button id="yes">Remove all</button></div>
+  </footer>
+  </div>
+  <div id="soldpage" hidden>
+    <p id="sempty">Nothing sold yet. Tap Sold next to a card in your collection, or scan the cards you sold and tap Sold there.</p>
+    <section id="snow">
+      <h2 id="sellh"></h2>
+      <ul id="selling" class="cards"></ul>
+      <h2>What did you sell them for?</h2>
+      <div class="calc" role="group" aria-label="What you sold them for">
+        <label class="field"><span>% of market</span><span class="unit pc"><input id="spct" type="text" inputmode="decimal" autocomplete="off" placeholder="100"><b>%</b></span></label>
+        <i>=</i>
+        <label class="field"><span>Total</span><span class="unit"><b>$</b><input id="samt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span></label>
+      </div>
+      <p id="sgain" class="hint" role="status"></p>
+      <button id="ssave" class="main">Save sale</button>
+    </section>
+    <section id="spast">
+      <h2>Sold cards</h2>
+      <ul id="soldlist" class="cards"></ul>
+      <div class="tot big"><span>Sold total</span><strong id="stotal"></strong></div>
+      <div class="tot"><span>Bought</span><strong id="sbought"></strong></div>
+      <div class="tot"><span>Profit</span><strong id="sprofit"></strong></div>
+      <p id="snote" class="hint"></p>
+    </section>
+  </div>
+  <section id="backup">
+    <h2>Backup</h2>
+    <p id="blast" class="hint"></p>
+    <div id="bbtns" class="pairs"><button id="bsave">Save backup</button><label class="btn">Load backup<input id="bfile" class="pick" type="file" accept=".json,application/json"></label></div>
+    <div id="bask" hidden><p id="basktext"></p><div class="pairs"><button id="bno">Cancel</button><button id="byes" class="main">Load it</button></div></div>
+  </section>
+</div>
+
+<div id="seal" hidden>
+  <header><h1>Sealed</h1><button id="zscans"></button><button id="zback">Back</button></header>
+  <button id="zscan" class="main">Scan</button>
+  <div id="zcam" hidden><video id="zvideo" playsinline muted></video><p id="zlive" role="status"></p></div>
+  <label class="btn" id="zphoto">Use a photo instead<input id="zfile" class="pick" type="file" accept="image/*"></label>
+  <p id="zhint" class="hint">Show the front of one box, pack or tin. The barcode works too.</p>
+  <label class="field"><span>Or search by name</span><input id="zfind" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="surging sparks etb"></label>
+  <p id="zsay" class="hint" role="status"></p>
+  <ul id="zlist" class="cards"></ul>
+  <button id="zwrong" class="text" hidden>Not the right product?</button>
+</div>
+<div id="slb" hidden>
+  <header><h1>Slabs</h1><button id="scoll"></button><button id="sback">Back</button></header>
+  <div id="scam" hidden><video id="svideo" playsinline muted></video><i></i><p id="slive" role="status"></p><button id="shand">Fill in myself</button></div>
+  <div id="sbegin">
+    <p class="hint">Scan a graded card. It reads the card, the grade and the cert number, then asks what you paid.</p>
+    <button id="sscan" class="main">Scan a slab</button>
+    <div class="pairs"><label class="btn">Take a photo<input id="sshot" class="pick" type="file" accept="image/*" capture="environment"></label><label class="btn">Choose a photo<input id="spick" class="pick" type="file" accept="image/*"></label></div>
+    <button id="stype" class="text">Type it in</button>
+    <p id="ssay" class="warned" role="status"></p>
+  </div>
+  <div id="sform" hidden>
+    <canvas id="slabel" role="img" aria-label="The label that was scanned"></canvas>
+    <div id="sthis"><img id="scardpic" alt="" referrerpolicy="no-referrer"><div><strong id="scardname"></strong><span id="scardsub" class="sub"></span></div><button id="swrong" class="small"></button></div>
+    <p id="scardhint" class="warned">I’m not sure about this card. Check it.</p>
+    <div id="sother" hidden><label class="field"><span>Search for the card</span><input id="sname2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="umbreon skyridge h30"></label><div id="spicks"></div></div>
+    <div id="scos" class="conds" role="group" aria-label="Grading company"></div>
+    <p id="scowarn" class="warned">Which company graded it?</p>
+    <div class="line"><label class="field" style="flex:.6"><span>Grade</span><input id="sgrade" type="text" autocomplete="off" autocapitalize="off" placeholder="10"></label><label class="field"><span>Cert number</span><input id="scert" type="text" inputmode="numeric" autocomplete="off" placeholder="12345678"></label></div>
+    <p id="scerthint" class="warned"></p>
+    <div id="sdup" hidden><p class="warned">This slab is already in your collection.</p><button id="sdupsell">Mark it as sold</button></div>
+    <label class="field"><span>What did you pay?</span><span class="unit"><b>$</b><input id="spaid" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span></label>
+    <p id="smiss" class="hint" role="status"></p>
+    <button id="sadd" class="main"></button>
+    <button id="scancel">Cancel</button>
+  </div>
+</div>
+<div id="pay" role="dialog" aria-modal="true" aria-labelledby="payq" hidden><div>
+  <h2 id="payq"></h2>
+  <p id="paymk" class="hint"></p>
+  <div id="paycalc" class="calc">
+    <label class="field"><span>Percent</span><span class="unit"><input id="ppct" type="text" inputmode="decimal" autocomplete="off" placeholder="80"><b>%</b></span></label>
+    <i>=</i>
+    <label class="field"><span>Price</span><span class="unit"><b>$</b><input id="pamt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span></label>
+  </div>
+  <div id="payeach"></div>
+  <p id="paysay" class="hint" role="status"></p>
+  <button id="payok" class="main"></button>
+  <button id="payno">Cancel</button>
+</div></div>
+<div id="sheet" role="dialog" aria-labelledby="sname" hidden></div>
+<div id="exp" hidden>
+  <header><h1>Export</h1><button id="xback">Back</button></header>
+  <h2>What did you pay?</h2>
+  <div id="xmode"><button id="xall">All together</button><button id="xeach">Card by card</button></div>
+  <div id="xpaid"></div>
+  <div id="xsum"></div>
+  <button id="xshare" class="main">Share to Notes</button>
+  <div id="xfiles"><button id="xtxt">Text file</button><button id="xcsv">Spreadsheet</button></div>
+</div>
+<div id="cen" hidden>
+  <header><h1>Centering</h1><button id="cenback">Back</button></header>
+  <div id="censtart">
+    <p>Photograph the front of one card and see how well it’s centered.</p>
+    <ul><li>Take it out of the sleeve or case<li>Lay it flat on a plain, dark surface<li>Hold the phone straight above, with all four edges showing</ul>
+    <label class="btn main">Take a photo<input id="cenfile" class="pick" type="file" accept="image/*" capture="environment"></label>
+    <label class="btn">Choose a photo<input id="cenpick" class="pick" type="file" accept="image/*"></label>
+    <p id="censay" role="status"></p>
+  </div>
+  <div id="cenresult" hidden>
+    <div id="cenbox"><div><span>Left / right</span><strong id="cenx"></strong></div><div><span>Top / bottom</span><strong id="ceny"></strong></div></div>
+    <p id="cenverdict" role="status"></p>
+    <p id="cenfar" class="hint" hidden>The card is small in this photo. Move closer for a better reading.</p>
+    <div id="cenedge" class="pairs" hidden><button id="cenyes" class="main">Yes, they do</button><button id="cenno">Fix corners</button></div>
+    <canvas id="cenpic"></canvas>
+    <div id="cenzoom"><button id="cenzout" aria-label="Zoom out">−</button><button id="cenzin" aria-label="Zoom in">+</button><button id="cenfix">Fix corners</button><button id="cencancel" hidden>Cancel</button><button id="cendone" class="main" hidden>Done</button></div>
+    <p id="cenbusy" class="hint" role="status" hidden>Measuring…</p>
+    <p id="cenhint" class="hint">Blue lines are the card’s edges, green is where the border ends. Tap a line to move it. Pinch to zoom.</p>
+    <div id="cenmove" hidden><strong id="cenname"></strong><button id="cenless"></button><button id="cenmore"></button><button id="cenok" class="main">Looks right</button></div>
+    <button id="cenagain">Check another card</button>
+    <p id="cennote" class="hint">Centering only. Corners, edges and surface also count toward a grade.</p>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="barcode.js"></script>
+<script src="app.js"></script>
+<script src="sealed.js"></script>
+<script src="label.js"></script>
+<script src="slab.js"></script>
+</body>
+</html>
